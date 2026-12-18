@@ -1,6 +1,7 @@
 buku (unreleased)
 
 - Bukuserver: mitigate Host header poisoning via BUKUSERVER_SERVER_NAME config
+- fix `OverflowError` traceback on indices too large for SQLite in `--print`, `--delete` and `--open` (now logs an error)
 
 buku v5.1
 2025-12-07

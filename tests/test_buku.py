@@ -1363,6 +1363,11 @@ def test_get_data_from_page(charset, mode):
     ('-3', {'maxidx': 10}, {8, 9, 10}),
     ('-30', {'maxidx': 3}, {1, 2, 3}),
     ('10-3', {'maxidx': 5}, {3, 4, 5}),
+    ('9223372036854775807', {}, {2 ** 63 - 1}),
+    ('9223372036854775808', {}, ValueError('Index out of range: 9223372036854775808')),
+    ('99999999999999999999', {'maxidx': 3}, ValueError('Index out of range: 99999999999999999999')),
+    ('-99999999999999999999', {}, ValueError('Index out of range: -99999999999999999999')),
+    ('-99999999999999999999', {'maxidx': 3}, {1, 2, 3}),
 ])
 def test_parse_range(tokens, kwargs, expected):
     if not isinstance(expected, Exception):

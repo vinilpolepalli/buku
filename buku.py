@@ -5050,9 +5050,9 @@ def prompt(obj, results, noninteractive=False, deep=False, listtags=False, sugge
             try:
                 for id in id_list:
                     if is_int(id):
-                        bdb.browse_by_index(int(id))
+                        bdb.browse_by_index(parse_index(id))
                     elif '-' in id:
-                        vals = [int(x) for x in id.split('-')]
+                        vals = [parse_index(x) for x in id.split('-')]
                         bdb.browse_by_index(0, vals[0], vals[-1], True)
                     else:
                         print('Invalid input')
@@ -6004,6 +6004,17 @@ def monkeypatch_textwrap_for_cjk():
     textwrap.fill.patched = True
 
 
+def parse_index(string: str) -> int:
+    """Convert a string into a bookmark index.
+
+    Raises a ValueError if it is not an integer, or if it is out of range for an SQLite INTEGER.
+    """
+    idx = int(string)
+    if not -2 ** 63 <= idx < 2 ** 63:
+        raise ValueError(f'Index out of range: {string}')
+    return idx
+
+
 def parse_range(tokens: Optional[str | Values[str]],
                 valid: Optional[Callable[[int], bool]] = None,
                 maxidx: int = None) -> Optional[Set[int]]:
@@ -6031,7 +6042,7 @@ def parse_range(tokens: Optional[str | Values[str]],
     for token in ([tokens] if isinstance(tokens, str) else tokens):
         for idx in token.split(','):
             if is_int(idx):
-                result |= ({int(idx)} if not idx.startswith('-') or maxidx is None else
+                result |= ({parse_index(idx)} if not idx.startswith('-') or maxidx is None else
                            set(range(maxidx, max(0, maxidx + int(idx)), -1)))
             elif '-' in idx:
                 l, r = map(int, idx.split('-'))
@@ -6707,7 +6718,7 @@ POSITIONAL ARGUMENTS:
                 bdb.cleardb()
         elif len(args.delete) == 1 and '-' in args.delete[0]:
             try:
-                vals = [int(x) for x in args.delete[0].split('-')]
+                vals = [parse_index(x) for x in args.delete[0].split('-')]
                 if len(vals) == 2:
                     bdb.delete_rec(0, vals[0], vals[1], is_range=True, retain_order=args.retain_order)
             except ValueError:
@@ -6717,7 +6728,7 @@ POSITIONAL ARGUMENTS:
             ids = set(args.delete)
             try:
                 # Index delete order - highest to lowest
-                ids = sorted(map(int, ids), reverse=True)
+                ids = sorted(map(parse_index, ids), reverse=True)
                 for idx in ids:
                     bdb.delete_rec(idx, retain_order=args.retain_order)
             except ValueError:
@@ -6779,9 +6790,9 @@ POSITIONAL ARGUMENTS:
             try:
                 for idx in args.open:
                     if is_int(idx):
-                        bdb.browse_by_index(int(idx))
+                        bdb.browse_by_index(parse_index(idx))
                     elif '-' in idx:
-                        vals = [int(x) for x in idx.split('-')]
+                        vals = [parse_index(x) for x in idx.split('-')]
                         bdb.browse_by_index(0, vals[0], vals[-1], True)
             except ValueError:
                 LOGERR('Invalid index or range to open')

@@ -2200,6 +2200,15 @@ def test_exclude_results_from_search(bukuDb, search_results, exclude_results, ex
         assert exp_res == bukuDb().exclude_results_from_search(search_results, ['without'])
 
 
+@pytest.mark.parametrize('nav', ['o 99999999999999999999', 'o 1-99999999999999999999'])
+def test_prompt_open_huge_index(bukuDb, capsys, nav):
+    db = bukuDb()
+    _add_rec(db, "http://example.com")
+    with mock.patch("builtins.input", side_effect=[nav, "q"]), mock.patch("buku.browse"):
+        prompt(db, [db.get_rec_by_id(1)])
+    assert 'Invalid input' in capsys.readouterr().out
+
+
 def test_exportdb_empty_db(bukuDb):
     with NamedTemporaryFile(delete=False) as f:
         db = bukuDb(dbfile=f.name)

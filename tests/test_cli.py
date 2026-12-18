@@ -201,6 +201,20 @@ def test_order_print(bdb, stdin, prompt, order, indices, command, count, np):
             bdb.list_using_id.assert_called_with(command['print'], order=order)
         prompt.assert_called_with(bdb, result, noninteractive=('np' in command), num=int(_count[0]), order=order)
 
+@pytest.mark.parametrize('option, value, method, error', [
+    ('print', '99999999999999999999', 'print_rec', 'Invalid index or range to print'),
+    ('delete', '99999999999999999999', 'delete_rec', 'Invalid index or range or combination'),
+    ('delete', '1-99999999999999999999', 'delete_rec', 'Invalid index or range to delete'),
+    ('open', '99999999999999999999', 'browse_by_index', 'Invalid index or range to open'),
+    ('open', '1-99999999999999999999', 'browse_by_index', 'Invalid index or range to open'),
+])
+def test_huge_index(bdb, stdin, caplog, option, value, method, error):
+    bdb.get_max_id.return_value = 42
+    with pytest.raises(SystemExit):
+        buku.main([f'--{option}', value])
+    getattr(bdb, method).assert_not_called()
+    assert caplog.record_tuples == [('root', 40, error)]
+
 @pytest.mark.parametrize('search', ['', 'sany', 'sall', 'sreg', 'stag'])
 @pytest.mark.parametrize('exclude', [None, ['xyzzy', 'grue']])
 @pytest.mark.parametrize('keywords, rest', [
